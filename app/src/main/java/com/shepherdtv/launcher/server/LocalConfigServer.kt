@@ -108,17 +108,6 @@ class LocalConfigServer(
                 <p class="sub">Local Wi-Fi configuration — saved strictly on your TV.</p>
 
                 <div class="card">
-                  <h2>Appearance (CleanMyTV Themes)</h2>
-                  <label>Ambient Theme</label>
-                  <select id="visualTheme">
-                    <option value="AURORA">Aurora (Deep Navy + Ambient Teal/Indigo)</option>
-                    <option value="CINEMA">Cinema (True OLED Obsidian + Warm Spotlight)</option>
-                    <option value="HEARTH">Hearth (Warm Espresso + Golden Glow)</option>
-                    <option value="MIDNIGHT">Midnight (Deep Slate + Cool Moonlight)</option>
-                  </select>
-                </div>
-
-                <div class="card">
                   <h2>PG / Family Mode Schedule</h2>
                   <div class="check"><input type="checkbox" id="pgScheduleEnabled" /><label for="pgScheduleEnabled" style="margin:0">Enable scheduled PG mode hours</label></div>
                   <div class="row">
@@ -201,7 +190,6 @@ class LocalConfigServer(
                   document.getElementById('dailyDevotionalText').value = s.dailyDevotionalText || '';
                   document.getElementById('householdNotes').value = s.householdNotes || '';
                   document.getElementById('preferSmartTube').checked = s.preferSmartTube;
-                  document.getElementById('visualTheme').value = s.visualTheme || 'AURORA';
                 }
                 async function save() {
                   const [sh, sm] = (document.getElementById('pgStart').value || '06:00').split(':').map(Number);
@@ -222,8 +210,7 @@ class LocalConfigServer(
                     icalUrl: document.getElementById('icalUrl').value,
                     dailyDevotionalText: document.getElementById('dailyDevotionalText').value,
                     householdNotes: document.getElementById('householdNotes').value,
-                    preferSmartTube: document.getElementById('preferSmartTube').checked,
-                    visualTheme: document.getElementById('visualTheme').value || 'AURORA'
+                    preferSmartTube: document.getElementById('preferSmartTube').checked
                   };
                   const res = await fetch('/api/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
                   document.getElementById('status').textContent = res.ok ? 'Saved! Your TV homescreen updated immediately.' : 'Error saving settings.';

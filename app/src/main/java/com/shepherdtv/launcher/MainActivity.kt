@@ -120,7 +120,6 @@ class MainActivity : ComponentActivity() {
                     )
 
                     LauncherRoute.ALL_APPS -> AllAppsScreen(
-                        themeId = settings.visualTheme,
                         apps = apps,
                         onLaunchApp = launchApp,
                         onBack = { route = LauncherRoute.HOME }

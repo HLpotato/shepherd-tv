@@ -40,9 +40,8 @@ data class LauncherSettings(
     val householdNotes: String = "Welcome home! Open the phone config URL in Settings to add your family calendar, weather location, and notes.",
     val dailyDevotionalText: String = "Be still, and know that I am God. — Psalm 46:10",
 
-    // App & Visual Theme preferences
-    val preferSmartTube: Boolean = true,
-    val visualTheme: String = "AURORA" // AURORA, CINEMA, HEARTH, MIDNIGHT
+    // App preferences
+    val preferSmartTube: Boolean = true
 )
 
 class SettingsRepository(private val context: Context) {
@@ -69,7 +68,6 @@ class SettingsRepository(private val context: Context) {
         val HOUSEHOLD_NOTES = stringPreferencesKey("household_notes")
         val DAILY_DEVOTIONAL = stringPreferencesKey("daily_devotional")
         val PREFER_SMARTTUBE = booleanPreferencesKey("prefer_smarttube")
-        val VISUAL_THEME = stringPreferencesKey("visual_theme")
     }
 
     val settingsFlow: Flow<LauncherSettings> = context.dataStore.data.map { prefs ->
@@ -93,8 +91,7 @@ class SettingsRepository(private val context: Context) {
                 ?: "Welcome home! Open the phone config URL in Settings to add your family calendar, weather location, and notes.",
             dailyDevotionalText = prefs[Keys.DAILY_DEVOTIONAL]
                 ?: "Be still, and know that I am God. — Psalm 46:10",
-            preferSmartTube = prefs[Keys.PREFER_SMARTTUBE] ?: true,
-            visualTheme = prefs[Keys.VISUAL_THEME] ?: "AURORA"
+            preferSmartTube = prefs[Keys.PREFER_SMARTTUBE] ?: true
         )
     }
 
@@ -118,8 +115,7 @@ class SettingsRepository(private val context: Context) {
                 icalUrl = prefs[Keys.ICAL_URL] ?: "",
                 householdNotes = prefs[Keys.HOUSEHOLD_NOTES] ?: "",
                 dailyDevotionalText = prefs[Keys.DAILY_DEVOTIONAL] ?: "",
-                preferSmartTube = prefs[Keys.PREFER_SMARTTUBE] ?: true,
-                visualTheme = prefs[Keys.VISUAL_THEME] ?: "AURORA"
+                preferSmartTube = prefs[Keys.PREFER_SMARTTUBE] ?: true
             )
             val updated = transform(current)
             prefs[Keys.PSALM_TRANSLATION] = updated.psalmTranslation
@@ -140,7 +136,6 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.HOUSEHOLD_NOTES] = updated.householdNotes
             prefs[Keys.DAILY_DEVOTIONAL] = updated.dailyDevotionalText
             prefs[Keys.PREFER_SMARTTUBE] = updated.preferSmartTube
-            prefs[Keys.VISUAL_THEME] = updated.visualTheme
         }
     }
 }
