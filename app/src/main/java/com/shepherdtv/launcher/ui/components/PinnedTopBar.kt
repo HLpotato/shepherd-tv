@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shepherdtv.launcher.data.ContentMode
 import com.shepherdtv.launcher.data.LauncherSettings
-import com.shepherdtv.launcher.data.PsalmVerse
+import com.shepherdtv.launcher.data.ScriptureVerse
 import com.shepherdtv.launcher.data.WeatherSnapshot
 import com.shepherdtv.launcher.ui.theme.ScriptureStyle
 import com.shepherdtv.launcher.ui.theme.ShepherdColors
@@ -55,7 +55,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun PinnedTopBar(
     settings: LauncherSettings,
-    currentVerse: PsalmVerse,
+    currentVerse: ScriptureVerse,
     showCompactScripture: Boolean,
     activeMode: ContentMode,
     weather: WeatherSnapshot?,
@@ -132,7 +132,7 @@ fun PinnedTopBar(
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center
         ) {
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = showCompactScripture,
                 enter = fadeIn(tween(400)),
                 exit = fadeOut(tween(300))

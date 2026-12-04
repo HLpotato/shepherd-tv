@@ -42,7 +42,7 @@ import com.shepherdtv.launcher.data.ContentMode
 import com.shepherdtv.launcher.data.InstalledApp
 import com.shepherdtv.launcher.data.LauncherSettings
 import com.shepherdtv.launcher.data.Psalm23Data
-import com.shepherdtv.launcher.data.PsalmVerse
+import com.shepherdtv.launcher.data.ScriptureVerse
 import com.shepherdtv.launcher.data.WeatherSnapshot
 import com.shepherdtv.launcher.ui.components.AmbientBackdrop
 import com.shepherdtv.launcher.ui.components.AppDockRow
@@ -144,7 +144,7 @@ fun HomeScreen(
 
 @Composable
 private fun ScriptureHeroShowcase(
-    verse: PsalmVerse,
+    verse: ScriptureVerse,
     verseIndex: Int,
     totalVerses: Int,
     showReference: Boolean
