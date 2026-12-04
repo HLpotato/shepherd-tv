@@ -1,5 +1,0 @@
-<resources>
-    <style name="Theme.ShepherdTV" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#111318</item>
-    </style>
-</resources>

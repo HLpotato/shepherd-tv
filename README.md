@@ -1,36 +1,80 @@
 # Shepherd TV
 
-A calm, informative, family-friendly custom Android TV / Google TV launcher designed for post-CleanMyTV setups (non-root, ADB sideloaded).
+A calm, ultra-lightweight (~577 KB) Apple TV-style Android TV / Google TV launcher built on [CleanYourTV](https://github.com/Gathin23/cleanyourtv), featuring a rotating **Psalm 23 (NKJV)** scripture header with a wall-clock transition progress bar, live connected HDMI/CEC input shortcut pills, a 5-column frosted-glass dock, and a matching stationary ambient screensaver clock.
 
-## Features (v0.1 — Phase 1 & 2)
+Tested on a **Hisense SmartTV 4K FFM** (`lushan`, Android 12 / Google TV).
 
-- **Always-Visible Rotating Psalm 23 Header:** Cross-fades verse-by-verse (`Psalm 23:1–6`) in a pinned top bar that stays visible while scrolling. Bundled offline with KJV & WEB, plus custom verse support (ESV/NIV/NLT) via the local web UI.
-- **Scheduled PG / Family vs. Evening Mode:** Configure PG hours on the TV Settings page or phone web UI, with a 1-click quick override pill on the homescreen.
-- **Built-in Phone Web Config UI (`:8080`):** No external server required. Configure weather, private iCal (`.ics`) calendar URL, family notes, daily devotional, PG schedule, and Psalm 23 settings from your phone on the same Wi-Fi.
-- **Household Hub:** Daily Devotional, Family Calendar & Notes, and a reserved slot for Home Assistant (v1.1).
-- **100% Private & Shareable:** Zero personal details, API keys, or calendar URLs are stored in this repository. All personal settings stay strictly on-device in Android DataStore.
+## Screenshots (Real TV)
 
-## Building & Sideloading (Non-Root ADB)
+### Home Screen
+![Shepherd TV Home Screen](screenshots/home.png)
 
-1. Build the APK:
-   ```bash
-   gradle assembleDebug
-   ```
-   The APK will be generated at `app/build/outputs/apk/debug/app-debug.apk`.
+### Ambient Screensaver Clock (Stationary Left-Middle + Rotating NKJV Psalm 23)
+![Shepherd TV Screensaver](screenshots/screensaver.png)
 
-2. Connect to your Hisense Google TV over ADB and install:
-   ```bash
-   adb connect <TV_IP>:5555
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
+### Longest Verse Check (Psalm 23:4 — Zero Clipping, Clear of Subject)
+![Shepherd TV Screensaver Long Verse](screenshots/screensaver-long-verse.png)
 
-3. Set Shepherd TV as your default launcher (if stock launcher is already disabled):
-   ```bash
-   adb shell cmd package set-home-activity com.shepherdtv.launcher/.MainActivity
-   ```
+---
 
-4. Open **Settings** on the TV to view your local phone config URL (`http://<TV_IP>:8080`).
+## Highlights
 
-## Roadmap
+- **Ultra-lightweight & 60fps on 1 GB RAM TVs:** Plain Java + AndroidX `RecyclerView` + `DynamicAnimation` (~577 KB release APK, zero network permissions, zero background polling, zero blur/video overhead).
+- **Psalm 23 (NKJV) on Home & Screensaver:**
+  - Smoothly rotates through all 6 NKJV verses every 12 seconds with a wall-clock-locked white progress bar (`SystemClock.uptimeMillis()`, immune to Android's animator duration scale).
+  - Fixed-height outer container prevents any layout shift between 1-line and 4-line verses while keeping `PSALM 23:x · NKJV` snugly below the text.
+  - Greeting uses **Good morning** / **Good afternoon** / **Good evening**.
+- **Live Connected HDMI / CEC Input Shortcuts:** Automatically displays frosted shortcut pills directly beneath the top-right **Inputs / Wi-Fi / Settings** buttons whenever an HDMI or CEC device (e.g., *Nintendo Switch*, *PC*, *HDMI 3*) is connected. Navigate with **Up → Down** from the dock and press **OK** to switch straight to it.
+- **Custom `shepherd-valley` Theme:**
+  - Moody golden-twilight pastoral landscape framed so the **shepherd and sheep** sit completely unobstructed above the 5-column frosted-glass dock.
+  - Full-screen color tinting disabled (`ambient_glow: false`, `cinematic_art: 0`) so the landscape stays calm and natural, while localized per-tile focus glow (`app_glow: true`) keeps remote focus unmistakable.
+  - Inline focused app label flushed cleanly beside the 5 dock dots.
+- **Stationary Ambient Screensaver Clock:** Pressing **Back** on Home (or leaving Home idle for 5 minutes) opens the left-middle clock + date + rotating Psalm 23 aligned horizontally with the shepherd and sheep.
+- **On-TV Dock & Layout Editing:** Hold **OK** on any app tile to replace or move it, or hold **OK** on the top-right **Settings** gear for **Edit dock**, **Reorder apps**, and **Launcher settings**.
 
-See [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) for the full architecture and Phase 3 (YouTube OAuth + TMDB/JustWatch + Android TV Watch Next recommendations) & Phase 4 (Home Assistant) roadmap.
+---
+
+## Build & Install
+
+Requires JDK 17 and Android SDK platform 34 (`build-tools;34.0.0`).
+
+```bash
+cd launcher
+./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
+```
+
+Install the built APK and set as Home over ADB:
+
+```bash
+adb connect <tv-ip>:5555
+adb install -r launcher/app/build/outputs/apk/release/app-release.apk
+adb shell cmd package set-home-activity com.gathin.tvhome/.MainActivity
+adb shell input keyevent KEYCODE_HOME
+```
+
+### Push the `shepherd-valley` Theme
+
+Push `theme/shepherd-valley/config.json` and `theme/shepherd-valley/wallpaper.jpg` to `/sdcard/Android/data/com.gathin.tvhome/files/` (or via CleanYourTV's `tools/theme.sh` / `tools/theme.ps1`), then restart `com.gathin.tvhome`.
+
+### Optional Private DNS (Android 9+)
+
+```bash
+# Cloudflare 1.1.1.1 (default)
+adb shell settings put global private_dns_specifier one.one.one.one
+adb shell settings put global private_dns_mode hostname
+
+# AdGuard DNS (ad-blocking alternative)
+adb shell settings put global private_dns_specifier dns.adguard-dns.com
+adb shell settings put global private_dns_mode hostname
+
+# Reset to automatic
+adb shell settings put global private_dns_mode opportunistic
+```
+
+When finished, turn **USB debugging** off on the TV, revoke USB debugging authorizations, and reboot so port `5555` is closed.
+
+---
+
+## Credits & License
+
+Built on [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv) — huge thanks to the CleanYourTV maintainers and community. Released under the [MIT License](LICENSE).
