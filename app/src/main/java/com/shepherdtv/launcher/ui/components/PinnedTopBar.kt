@@ -1,7 +1,13 @@
 package com.shepherdtv.launcher.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,20 +19,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,39 +43,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shepherdtv.launcher.data.ContentMode
 import com.shepherdtv.launcher.data.LauncherSettings
-import com.shepherdtv.launcher.data.Psalm23Data
+import com.shepherdtv.launcher.data.PsalmVerse
 import com.shepherdtv.launcher.data.WeatherSnapshot
 import com.shepherdtv.launcher.ui.theme.ScriptureStyle
 import com.shepherdtv.launcher.ui.theme.ShepherdColors
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 @Composable
 fun PinnedTopBar(
     settings: LauncherSettings,
+    currentVerse: PsalmVerse,
+    showCompactScripture: Boolean,
     activeMode: ContentMode,
     weather: WeatherSnapshot?,
     onToggleMode: () -> Unit,
+    onOpenAllApps: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val verses = remember(settings.psalmTranslation, settings.psalmCustomVerses) {
-        Psalm23Data.resolveVerses(settings.psalmTranslation, settings.psalmCustomVerses)
-    }
-
-    var verseIndex by remember { mutableIntStateOf(0) }
-    LaunchedEffect(verses, settings.psalmIntervalSeconds) {
-        while (true) {
-            delay(settings.psalmIntervalSeconds * 1000L)
-            verseIndex = (verseIndex + 1) % verses.size
-        }
-    }
-
     var clockText by remember { mutableStateOf(formatCurrentTime()) }
+    var dateText by remember { mutableStateOf(formatCurrentDate()) }
+
     LaunchedEffect(Unit) {
         while (true) {
             clockText = formatCurrentTime()
+            dateText = formatCurrentDate()
             delay(15_000L)
         }
     }
@@ -74,82 +78,112 @@ fun PinnedTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xE6111318))
-            .padding(horizontal = 36.dp, vertical = 14.dp),
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = if (showCompactScripture) 0.58f else 0.18f),
+                        Color.Transparent
+                    )
+                )
+            )
+            .padding(horizontal = 48.dp, vertical = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // Left: Clock + Weather
-        Column(modifier = Modifier.width(170.dp)) {
+        // Left: Crisp Apple TV-style clock + date + optional weather
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = clockText,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-0.5).sp,
                 color = ShepherdColors.TextPrimary
             )
-            val weatherLine = when {
-                weather != null && weather.cityLabel.isNotBlank() ->
-                    "${weather.temperatureDisplay} • ${weather.conditionLabel} (${weather.cityLabel})"
-                weather != null ->
-                    "${weather.temperatureDisplay} • ${weather.conditionLabel}"
-                else -> "Set weather in Settings"
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(
+                    text = dateText,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = ShepherdColors.TextSecondary,
+                    maxLines = 1
+                )
+                if (weather != null) {
+                    val weatherLine = if (weather.cityLabel.isNotBlank()) {
+                        "${weather.temperatureDisplay} · ${weather.conditionLabel} · ${weather.cityLabel}"
+                    } else {
+                        "${weather.temperatureDisplay} · ${weather.conditionLabel}"
+                    }
+                    Text(
+                        text = weatherLine,
+                        fontSize = 12.sp,
+                        color = ShepherdColors.TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            Text(
-                text = weatherLine,
-                fontSize = 12.sp,
-                color = ShepherdColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
 
-        // Center: Always-visible rotating Psalm 23 verse-by-verse
+        // Center: Compact Psalm 23 appears smoothly when scrolled past the Hero Scripture
         Box(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center
         ) {
-            val currentVerse = verses[verseIndex % verses.size]
-            Crossfade(
-                targetState = currentVerse,
-                animationSpec = tween(durationMillis = 900),
-                label = "psalm23_crossfade"
-            ) { verse ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "“${verse.text}”",
-                        style = ScriptureStyle,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (settings.psalmShowReference) {
+            AnimatedVisibility(
+                visible = showCompactScripture,
+                enter = fadeIn(tween(400)),
+                exit = fadeOut(tween(300))
+            ) {
+                Crossfade(
+                    targetState = currentVerse,
+                    animationSpec = tween(700),
+                    label = "compact_psalm_crossfade"
+                ) { verse ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = verse.reference,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = ShepherdColors.Gold
+                            text = "“${verse.text}”",
+                            style = ScriptureStyle.copy(fontSize = 14.sp, lineHeight = 19.sp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
+                        if (settings.psalmShowReference) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = verse.reference,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ShepherdColors.Gold
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Right: Family (PG) / Evening Quick Pill + Settings button
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Right: Sleek frosted-glass tvOS pills
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             val isFamily = activeMode == ContentMode.FAMILY_PG
-            val pillColor = if (isFamily) ShepherdColors.FamilyGreen else ShepherdColors.EveningIndigo
-            val pillLabel = if (isFamily) "Family PG" else "Evening"
+            val dotColor = if (isFamily) ShepherdColors.FamilyGreen else ShepherdColors.EveningIndigo
+            val modeLabel = if (isFamily) "Family" else "Evening"
 
-            TopBarPill(
-                label = pillLabel,
-                accentColor = pillColor,
+            GlassPillButton(
+                label = modeLabel,
+                dotColor = dotColor,
                 onClick = onToggleMode
             )
-            Spacer(modifier = Modifier.width(10.dp))
-            TopBarPill(
+            GlassPillButton(
+                label = "Apps",
+                onClick = onOpenAllApps
+            )
+            GlassPillButton(
                 label = "Settings",
-                accentColor = ShepherdColors.Gold,
                 onClick = onOpenSettings
             )
         }
@@ -157,32 +191,60 @@ fun PinnedTopBar(
 }
 
 @Composable
-private fun TopBarPill(
+fun GlassPillButton(
     label: String,
-    accentColor: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    dotColor: Color? = null
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        modifier = Modifier
+    val scale by animateFloatAsState(
+        targetValue = if (focused) 1.06f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "pill_scale"
+    )
+    val shape = RoundedCornerShape(999.dp)
+
+    Row(
+        modifier = modifier
+            .scale(scale)
             .clip(shape)
-            .background(if (focused) accentColor else ShepherdColors.SurfaceElevated)
-            .border(1.5.dp, if (focused) Color.White else accentColor.copy(alpha = 0.6f), shape)
+            .background(if (focused) Color.White else ShepherdColors.GlassSurface)
+            .border(
+                width = 1.dp,
+                color = if (focused) Color.White else ShepherdColors.GlassBorder,
+                shape = shape
+            )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (dotColor != null) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(
             text = label,
             fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (focused) ShepherdColors.Background else ShepherdColors.TextPrimary
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.2.sp,
+            color = if (focused) Color(0xFF0A0D16) else ShepherdColors.TextPrimary
         )
     }
 }
 
 private fun formatCurrentTime(): String =
-    LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a"))
+    LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm"))
+
+private fun formatCurrentDate(): String =
+    LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d"))

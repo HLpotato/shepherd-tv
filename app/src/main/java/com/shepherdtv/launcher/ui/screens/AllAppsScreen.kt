@@ -1,11 +1,6 @@
 package com.shepherdtv.launcher.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,69 +20,74 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shepherdtv.launcher.data.InstalledApp
+import com.shepherdtv.launcher.ui.components.AmbientBackdrop
 import com.shepherdtv.launcher.ui.components.AppCard
+import com.shepherdtv.launcher.ui.components.GlassPillButton
 import com.shepherdtv.launcher.ui.theme.ShepherdColors
 
 @Composable
 fun AllAppsScreen(
+    themeId: String,
     apps: List<InstalledApp>,
     onLaunchApp: (InstalledApp) -> Unit,
     onBack: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ShepherdColors.Background)
-            .padding(36.dp)
+    var focusedAccent by remember { mutableStateOf<Color?>(null) }
+
+    AmbientBackdrop(
+        themeId = themeId,
+        focusedAccentColor = focusedAccent
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 48.dp, vertical = 28.dp)
         ) {
-            var focused by remember { mutableStateOf(false) }
-            val shape = RoundedCornerShape(10.dp)
-            Box(
-                modifier = Modifier
-                    .clip(shape)
-                    .background(if (focused) ShepherdColors.Gold else ShepherdColors.SurfaceElevated)
-                    .border(1.5.dp, if (focused) Color.White else ShepherdColors.Gold, shape)
-                    .onFocusChanged { focused = it.isFocused }
-                    .focusable()
-                    .clickable(onClick = onBack)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                GlassPillButton(label = "Back", onClick = onBack)
+                Spacer(modifier = Modifier.width(20.dp))
                 Text(
-                    text = "← Back",
+                    text = "All Apps",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Light,
+                    letterSpacing = (-0.3).sp,
+                    color = ShepherdColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "${apps.size}",
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (focused) ShepherdColors.Background else ShepherdColors.TextPrimary
+                    fontWeight = FontWeight.Medium,
+                    color = ShepherdColors.TextMuted
                 )
             }
-            Spacer(modifier = Modifier.width(18.dp))
-            Text(
-                text = "All Installed Apps (${apps.size})",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = ShepherdColors.TextPrimary
-            )
-        }
 
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 144.dp),
-            contentPadding = PaddingValues(top = 24.dp, bottom = 36.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(apps, key = { it.packageName }) { app ->
-                AppCard(app = app, onClick = { onLaunchApp(app) })
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 196.dp),
+                contentPadding = PaddingValues(top = 28.dp, bottom = 44.dp),
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(apps, key = { it.packageName }) { app ->
+                    AppCard(
+                        app = app,
+                        cardWidth = 196.dp,
+                        cardHeight = 110.dp,
+                        onClick = { onLaunchApp(app) },
+                        onFocusChange = { isFocused ->
+                            if (isFocused) focusedAccent = Color(app.accentColor)
+                        }
+                    )
+                }
             }
         }
     }
