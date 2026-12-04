@@ -1,0 +1,25 @@
+# Gradle & Build
+.gradle/
+build/
+app/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local / Private Configuration (NEVER commit personal data)
+local.properties
+*.jks
+*.keystore
+.env
+.env.*
+google-services.json
+client_secret*.json
+personal_config.json
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+*.swp
